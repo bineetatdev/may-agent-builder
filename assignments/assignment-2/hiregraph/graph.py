@@ -70,6 +70,7 @@ def compile_graph():
     # --- Sequential edges ---
     builder.set_entry_point("ingest")
     builder.add_edge("ingest", "parse_chain")
+    builder.add_edge("parse_chain", "classify_seniority")
     # parse_chain returns Command — routes itself to parse_corrector or classify_seniority
     builder.add_edge("parse_corrector", "parse_chain")
 
