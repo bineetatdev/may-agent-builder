@@ -181,3 +181,79 @@ def test_skill_worker_node_returns_match_result(base_state, mock_llm):
     assert len(result["skill_worker_results"]) == 1
     assert result["skill_worker_results"][0]["skill"] == "Python"
     assert result["skill_worker_results"][0]["match_score"] == 9.5
+
+
+from hiregraph.nodes.scoring import (
+    score_skills_node, score_experience_node, score_education_node,
+    score_public_signals_node, merge_scores_node, final_scorer_node,
+)
+
+
+def test_score_skills_node_averages_worker_results(base_state):
+    state = {
+        **base_state,
+        "skill_worker_results": [
+            {"skill": "Python", "match_score": 9.0, "evidence": "direct"},
+            {"skill": "Go", "match_score": 7.0, "evidence": "mentioned"},
+        ],
+        "normalized_skills": ["Python", "Go"],
+    }
+    result = score_skills_node(state)
+    assert "skills_score" in result
+    assert 7.0 <= result["skills_score"] <= 9.0
+
+
+def test_score_experience_node_produces_float(base_state):
+    state = {**base_state, "years_experience": 8.0, "raw_jd_text": "5+ years required"}
+    result = score_experience_node(state)
+    assert 0.0 <= result["experience_score"] <= 10.0
+
+
+def test_score_education_node_produces_float(base_state):
+    state = {**base_state, "education_level": "BS Computer Science", "raw_jd_text": "BS required"}
+    result = score_education_node(state)
+    assert 0.0 <= result["education_score"] <= 10.0
+
+
+def test_score_public_signals_node_produces_float(base_state):
+    state = {
+        **base_state,
+        "github_stats": {"public_repos": 12, "stars_total": 45, "recent_active": True},
+        "web_signals": ["Conference speaker"],
+    }
+    result = score_public_signals_node(state)
+    assert 0.0 <= result["public_signals_score"] <= 10.0
+
+
+def test_merge_scores_node_is_passthrough(base_state):
+    state = {**base_state, "skills_score": 8.0, "experience_score": 7.5, "education_score": 6.0, "public_signals_score": 5.0}
+    result = merge_scores_node(state)
+    assert result.get("audit_trail") is not None
+
+
+def test_final_scorer_node_advance_threshold(base_state):
+    state = {
+        **base_state,
+        "skills_score": 9.0,
+        "experience_score": 8.0,
+        "education_score": 7.0,
+        "public_signals_score": 8.0,
+        "dimension_weights": {"skills": 0.25, "experience": 0.35, "education": 0.15, "public_signals": 0.25},
+    }
+    result = final_scorer_node(state)
+    assert result["final_score"] >= 7.0
+    assert result["recommendation"] == "advance"
+
+
+def test_final_scorer_node_reject_threshold(base_state):
+    state = {
+        **base_state,
+        "skills_score": 2.0,
+        "experience_score": 1.0,
+        "education_score": 3.0,
+        "public_signals_score": 1.0,
+        "dimension_weights": {"skills": 0.25, "experience": 0.35, "education": 0.15, "public_signals": 0.25},
+    }
+    result = final_scorer_node(state)
+    assert result["final_score"] < 4.5
+    assert result["recommendation"] == "reject"
