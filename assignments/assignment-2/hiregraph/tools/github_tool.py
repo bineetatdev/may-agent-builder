@@ -34,6 +34,8 @@ def github_repo_stats(username: str) -> str:
         params={"sort": "stars", "per_page": 5},
         timeout=10.0,
     )
+    if resp.status_code == 404:
+        return f"No repositories found for GitHub user '{username}'."
     resp.raise_for_status()
     repos = resp.json()
-    return str([{"name": r["name"], "stargazers_count": r["stargazers_count"], "language": r["language"]} for r in repos])
+    return str([{"name": r.get("name", "unknown"), "stargazers_count": r.get("stargazers_count", 0), "language": r.get("language", "Unknown")} for r in repos])

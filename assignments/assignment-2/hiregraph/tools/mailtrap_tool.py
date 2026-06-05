@@ -14,11 +14,14 @@ def send_candidate_email(to_email: str, candidate_name: str, body: str) -> dict:
         "subject": f"Your application status — {candidate_name}",
         "text": body,
     }
-    resp = httpx.post(
-        f"https://sandbox.api.mailtrap.io/api/send/{inbox_id}",
-        json=payload,
-        headers={"Api-Token": api_key},
-        timeout=10.0,
-    )
-    resp.raise_for_status()
-    return resp.json()
+    try:
+        resp = httpx.post(
+            f"https://sandbox.api.mailtrap.io/api/send/{inbox_id}",
+            json=payload,
+            headers={"Api-Token": api_key},
+            timeout=10.0,
+        )
+        resp.raise_for_status()
+        return resp.json()
+    except httpx.HTTPError as exc:
+        return {"status": "error", "to": to_email, "error": str(exc)}
