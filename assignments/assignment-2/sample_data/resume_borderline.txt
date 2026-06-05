@@ -1,0 +1,16 @@
+Bob Martinez
+Software Engineer | bob.martinez@email.com
+
+EXPERIENCE
+Software Engineer, MidSize Corp (2022-2026): Backend services in Python. Some Kubernetes exposure. REST APIs. PostgreSQL.
+
+Junior Engineer, StartupXYZ (2021-2022): Django web app. MySQL. Basic Docker usage.
+
+SKILLS
+Python, Django, PostgreSQL, Docker, basic Kubernetes, JavaScript, React
+
+EDUCATION
+BS Information Technology, State University, 2021
+
+NOTES
+Learning Go on the side. No significant open source contributions.

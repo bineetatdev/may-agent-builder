@@ -1,0 +1,18 @@
+Alice Chen
+Senior Software Engineer | alice.chen@email.com | github: alicechendev
+
+EXPERIENCE
+Staff Engineer, Stripe (2020-2026): Led distributed systems team of 8. Built payment processing microservices in Go handling 50k TPS. Architected Kubernetes-based deployment platform. Reduced P99 latency by 40%.
+
+Senior Engineer, Airbnb (2018-2020): Python backend services for search and discovery. Scaled PostgreSQL to 10TB. Introduced Redis caching layer.
+
+Engineer, Dropbox (2016-2018): Python and Go services. Contributed to open source tooling (2.3k GitHub stars).
+
+SKILLS
+Python, Go, Kubernetes, PostgreSQL, Redis, Apache Kafka, AWS, Docker, gRPC, Distributed Systems
+
+EDUCATION
+BS Computer Science, Stanford University, 2016
+
+OPEN SOURCE
+github.com/alicechendev — 47 public repos, 3.2k total stars, active committer

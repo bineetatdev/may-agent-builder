@@ -1,0 +1,16 @@
+Carol Kim
+Frontend Developer | carol.kim@email.com
+
+EXPERIENCE
+Frontend Developer, Agency (2024-2026): React and CSS. Client websites. No backend experience.
+
+Intern, WebShop (2023-2024): HTML, CSS, JavaScript. Figma designs.
+
+SKILLS
+React, JavaScript, HTML, CSS, Figma, basic Git
+
+EDUCATION
+Associates Degree in Graphic Design, Community College, 2023
+
+NOTES
+Interested in moving to full stack but no backend experience yet.
