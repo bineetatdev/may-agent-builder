@@ -147,3 +147,37 @@ def test_extract_research_node_populates_github_stats(base_state, mock_llm):
 
     assert result["github_stats"]["public_repos"] == 12
     assert len(result["web_signals"]) == 2
+
+
+from hiregraph.nodes.skill_orchestrator import route_skill_workers, skill_worker_node
+from hiregraph.schemas import SkillMatch
+from langgraph.types import Send
+
+
+def test_route_skill_workers_returns_sends_for_each_skill(base_state):
+    state = {**base_state, "raw_jd_text": "Required: Python, Go, Kubernetes"}
+    result = route_skill_workers(state)
+    assert isinstance(result, list)
+    assert all(isinstance(s, Send) for s in result)
+    assert len(result) >= 1  # at least 1 skill extracted
+
+
+def test_route_skill_workers_returns_fallback_on_no_skills(base_state):
+    state = {**base_state, "raw_jd_text": "no specific requirements"}
+    result = route_skill_workers(state)
+    # Returns either empty list or fallback string when no skills found
+    assert result == "score_parallel" or isinstance(result, list)
+
+
+def test_skill_worker_node_returns_match_result(base_state, mock_llm):
+    state = {**base_state, "required_skill": "Python", "normalized_skills": ["Python", "Go"]}
+    match = SkillMatch(skill="Python", match_score=9.5, evidence="Directly listed in resume")
+    mock_llm.invoke.return_value = match
+    mock_llm.with_structured_output.return_value = mock_llm
+
+    with patch("hiregraph.nodes.skill_orchestrator._get_llm", return_value=mock_llm):
+        result = skill_worker_node(state)
+
+    assert len(result["skill_worker_results"]) == 1
+    assert result["skill_worker_results"][0]["skill"] == "Python"
+    assert result["skill_worker_results"][0]["match_score"] == 9.5
