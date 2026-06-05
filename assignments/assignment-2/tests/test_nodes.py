@@ -257,3 +257,97 @@ def test_final_scorer_node_reject_threshold(base_state):
     result = final_scorer_node(state)
     assert result["final_score"] < 4.5
     assert result["recommendation"] == "reject"
+
+
+from hiregraph.nodes.email_nodes import email_drafter_node, email_critic_node, email_refiner_node
+from hiregraph.schemas import EmailScore
+from langgraph.types import Command
+
+
+def test_email_drafter_node_returns_draft(base_state, mock_llm):
+    state = {
+        **base_state,
+        "candidate_name": "Alice Chen",
+        "recommendation": "advance",
+        "final_score": 8.2,
+        "skills_score": 9.0,
+        "experience_score": 8.0,
+    }
+    mock_llm.invoke.return_value.content = "Dear Alice, we're delighted to advance your application..."
+
+    with patch("hiregraph.nodes.email_nodes._get_llm", return_value=mock_llm):
+        result = email_drafter_node(state)
+
+    assert "email_draft" in result
+    assert len(result["email_draft"]) > 10
+
+
+def test_email_critic_loops_on_low_score(base_state, mock_llm):
+    state = {
+        **base_state,
+        "email_draft": "Dear candidate, you passed.",
+        "email_iteration": 0,
+        "candidate_name": "Alice Chen",
+    }
+    low_score = EmailScore(score=5.0, critique="Too generic", tone_feedback="cold", personalization_feedback="none", clarity_feedback="ok")
+    mock_llm.invoke.return_value = low_score
+    mock_llm.with_structured_output.return_value = mock_llm
+
+    with patch("hiregraph.nodes.email_nodes._get_llm", return_value=mock_llm):
+        result = email_critic_node(state)
+
+    assert isinstance(result, Command)
+    assert result.goto == "email_refiner"
+
+
+def test_email_critic_exits_on_high_score(base_state, mock_llm):
+    state = {
+        **base_state,
+        "email_draft": "Dear Alice, your application has been carefully reviewed...",
+        "email_iteration": 0,
+        "candidate_name": "Alice Chen",
+    }
+    high_score = EmailScore(score=9.0, critique="Excellent", tone_feedback="warm", personalization_feedback="specific", clarity_feedback="clear")
+    mock_llm.invoke.return_value = high_score
+    mock_llm.with_structured_output.return_value = mock_llm
+
+    with patch("hiregraph.nodes.email_nodes._get_llm", return_value=mock_llm):
+        result = email_critic_node(state)
+
+    assert isinstance(result, Command)
+    assert result.goto == "mailtrap_sender"
+
+
+def test_email_critic_exits_after_max_iterations(base_state, mock_llm):
+    state = {
+        **base_state,
+        "email_draft": "Dear candidate...",
+        "email_iteration": 3,
+        "candidate_name": "Alice Chen",
+    }
+    low_score = EmailScore(score=5.0, critique="Still generic", tone_feedback="cold", personalization_feedback="none", clarity_feedback="ok")
+    mock_llm.invoke.return_value = low_score
+    mock_llm.with_structured_output.return_value = mock_llm
+
+    with patch("hiregraph.nodes.email_nodes._get_llm", return_value=mock_llm):
+        result = email_critic_node(state)
+
+    assert isinstance(result, Command)
+    assert result.goto == "mailtrap_sender"
+
+
+def test_email_refiner_increments_iteration(base_state, mock_llm):
+    state = {
+        **base_state,
+        "email_draft": "Dear candidate...",
+        "email_critique": "Too generic",
+        "email_iteration": 1,
+        "candidate_name": "Alice Chen",
+    }
+    mock_llm.invoke.return_value.content = "Dear Alice, thank you for your detailed application..."
+
+    with patch("hiregraph.nodes.email_nodes._get_llm", return_value=mock_llm):
+        result = email_refiner_node(state)
+
+    assert result["email_iteration"] == 2
+    assert "email_draft" in result
