@@ -110,3 +110,40 @@ def test_executive_weights_node_prioritizes_public_signals(base_state):
     result = executive_weights_node(state)
     weights = result["dimension_weights"]
     assert weights["public_signals"] == 0.45
+
+
+from hiregraph.nodes.research_agent import research_agent_node, extract_research_node
+from hiregraph.schemas import ResearchSummary
+from langchain_core.messages import AIMessage, HumanMessage as HMsg
+
+
+def test_research_agent_node_initializes_messages(base_state, mock_llm):
+    state = {**base_state, "candidate_name": "Alice Chen", "github_username": "alicechendev"}
+    ai_response = AIMessage(content="I'll look up Alice Chen on GitHub.")
+    mock_llm.invoke.return_value = ai_response
+
+    with patch("hiregraph.nodes.research_agent._get_llm", return_value=mock_llm):
+        result = research_agent_node(state)
+
+    assert "messages" in result
+    assert len(result["messages"]) >= 1
+
+
+def test_extract_research_node_populates_github_stats(base_state, mock_llm):
+    summary = ResearchSummary(
+        github_username="alicechendev",
+        github_public_repos=12,
+        github_stars_total=45,
+        github_recent_active=True,
+        web_signals=["Open source contributor", "Conference speaker"],
+    )
+    mock_llm.invoke.return_value = summary
+    mock_llm.with_structured_output.return_value = mock_llm
+
+    state = {**base_state, "messages": [AIMessage(content="Found GitHub profile with 12 repos and 45 stars.")]}
+
+    with patch("hiregraph.nodes.research_agent._get_llm", return_value=mock_llm):
+        result = extract_research_node(state)
+
+    assert result["github_stats"]["public_repos"] == 12
+    assert len(result["web_signals"]) == 2
