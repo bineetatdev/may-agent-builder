@@ -67,3 +67,46 @@ def test_parse_corrector_node_clears_error(base_state, mock_llm):
 
     assert result.get("error") is None
     assert result.get("candidate_name") == "Alice Chen"
+
+
+from hiregraph.nodes.classify import (
+    classify_seniority_node, junior_weights_node, mid_weights_node,
+    senior_weights_node, executive_weights_node,
+)
+from hiregraph.schemas import SeniorityClassification
+
+
+def test_classify_seniority_routes_to_weight_node(base_state, mock_llm):
+    state = {**base_state, "years_experience": 8.0, "normalized_skills": ["Python", "Go"]}
+    mock_llm.invoke.return_value = SeniorityClassification(seniority="senior", reasoning="8 years backend experience")
+    mock_llm.with_structured_output.return_value = mock_llm
+
+    with patch("hiregraph.nodes.classify._get_llm", return_value=mock_llm):
+        from langgraph.types import Command
+        result = classify_seniority_node(state)
+
+    assert isinstance(result, Command)
+    assert result.goto in ("junior_weights", "mid_weights", "senior_weights", "executive_weights")
+
+
+def test_senior_weights_node_sets_correct_weights(base_state):
+    state = {**base_state, "seniority": "senior"}
+    result = senior_weights_node(state)
+    weights = result["dimension_weights"]
+    assert abs(sum(weights.values()) - 1.0) < 0.001
+    assert weights["public_signals"] == 0.25
+
+
+def test_junior_weights_node_prioritizes_skills(base_state):
+    state = {**base_state, "seniority": "junior"}
+    result = junior_weights_node(state)
+    weights = result["dimension_weights"]
+    assert weights["skills"] == 0.40
+    assert abs(sum(weights.values()) - 1.0) < 0.001
+
+
+def test_executive_weights_node_prioritizes_public_signals(base_state):
+    state = {**base_state, "seniority": "executive"}
+    result = executive_weights_node(state)
+    weights = result["dimension_weights"]
+    assert weights["public_signals"] == 0.45
