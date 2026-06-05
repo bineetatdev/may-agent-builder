@@ -1,6 +1,5 @@
 import pytest
 from unittest.mock import MagicMock, patch
-from langchain_core.messages import AIMessage
 from hiregraph.nodes.parse_chain import ingest_node, parse_chain_node, parse_corrector_node
 from hiregraph.schemas import ResumeData, NormalizedSkills, ExperienceData
 

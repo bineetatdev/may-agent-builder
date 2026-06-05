@@ -2,7 +2,6 @@ from __future__ import annotations
 import os
 import time
 from datetime import datetime, timezone
-from typing import Any
 
 from langchain_core.messages import SystemMessage, HumanMessage
 from langchain_groq import ChatGroq
