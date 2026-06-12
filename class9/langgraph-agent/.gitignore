@@ -1,0 +1,23 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Secrets - never commit API keys
+.env
+travel_agent/.env
+
+# Local checkpointer databases
+*.sqlite
+*.db
+*.db-shm
+*.db-wal
+
+# Jupyter
+.ipynb_checkpoints/
